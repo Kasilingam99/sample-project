@@ -4,7 +4,7 @@ FROM node:20-alpine
 WORKDIR /app
 
 # Copy package configuration
-COPY package.json .
+COPY packages.json .
 
 # Install application dependencies
 RUN npm install
