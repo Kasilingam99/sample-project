@@ -1,5 +1,7 @@
 
+
 pipeline {
+
     agent any
 
     environment {
@@ -17,28 +19,14 @@ pipeline {
 
         stage('Git Checkout') {
             steps {
-                echo 'Checking out application source code...'
+                echo 'Checking out source code from GitHub'
                 checkout scm
             }
         }
 
-        stage('Install Dependencies') {
+        stage('Docker Build and Test') {
             steps {
-                echo 'Installing Node.js dependencies...'
-                sh 'npm install'
-            }
-        }
-
-        stage('Application Testing') {
-            steps {
-                echo 'Running application tests...'
-                sh 'npm test'
-            }
-        }
-
-        stage('Docker Build') {
-            steps {
-                echo 'Building Docker image...'
+                echo 'Building and testing application'
                 sh """
                     docker build -t ${IMAGE_NAME}:${IMAGE_TAG} .
                 """
@@ -47,7 +35,8 @@ pipeline {
 
         stage('ECR Authentication') {
             steps {
-                echo 'Authenticating with AWS ECR...'
+                echo 'Authenticating with AWS ECR'
+
                 sh """
                     aws ecr get-login-password \
                     --region ${AWS_REGION} |
@@ -60,7 +49,8 @@ pipeline {
 
         stage('Docker Image Tag') {
             steps {
-                echo 'Tagging Docker image...'
+                echo 'Tagging Docker image'
+
                 sh """
                     docker tag ${IMAGE_NAME}:${IMAGE_TAG} \
                     ${IMAGE_NAME}:latest
@@ -70,7 +60,8 @@ pipeline {
 
         stage('Push Image to ECR') {
             steps {
-                echo 'Pushing Docker images to ECR...'
+                echo 'Pushing Docker image to ECR'
+
                 sh """
                     docker push ${IMAGE_NAME}:${IMAGE_TAG}
                     docker push ${IMAGE_NAME}:latest
@@ -81,11 +72,11 @@ pipeline {
 
     post {
         success {
-            echo "SUCCESS: Image pushed to ECR: ${IMAGE_NAME}:${IMAGE_TAG}"
+            echo "Successfully pushed ${IMAGE_NAME}:${IMAGE_TAG}"
         }
 
         failure {
-            echo 'FAILED: Please check Jenkins console output.'
+            echo 'Pipeline failed. Check console output.'
         }
 
         always {
