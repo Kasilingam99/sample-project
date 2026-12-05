@@ -1,5 +1,4 @@
 
-
 pipeline {
 
     agent any
@@ -19,16 +18,36 @@ pipeline {
 
         stage('Git Checkout') {
             steps {
-                echo 'Checking out source code from GitHub'
+                echo 'Checking out source code'
                 checkout scm
             }
         }
 
         stage('Docker Build and Test') {
             steps {
-                echo 'Building and testing application'
+                echo 'Building Docker image'
+
                 sh """
                     docker build -t ${IMAGE_NAME}:${IMAGE_TAG} .
+                """
+            }
+        }
+
+        stage('Trivy Security Scan') {
+            steps {
+                echo 'Scanning Docker image for vulnerabilities'
+
+                sh """
+                    docker run --rm \
+                    -v /var/run/docker.sock:/var/run/docker.sock \
+                    -v trivy-cache:/root/.cache/ \
+                    aquasec/trivy:latest \
+                    image \
+                    --scanners vuln \
+                    --severity HIGH,CRITICAL \
+                    --exit-code 1 \
+                    --format table \
+                    ${IMAGE_NAME}:${IMAGE_TAG}
                 """
             }
         }
@@ -71,8 +90,9 @@ pipeline {
     }
 
     post {
+
         success {
-            echo "Successfully pushed ${IMAGE_NAME}:${IMAGE_TAG}"
+            echo "Pipeline successful. Image pushed: ${IMAGE_NAME}:${IMAGE_TAG}"
         }
 
         failure {
@@ -88,3 +108,4 @@ pipeline {
         }
     }
 }
+
