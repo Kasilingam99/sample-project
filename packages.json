@@ -1,0 +1,10 @@
+{
+  "name": "jenkins-ecr-project",
+  "version": "1.0.0",
+  "description": "Jenkins Docker ECR CI Project",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "test": "node --check app.js"
+  }
+}
